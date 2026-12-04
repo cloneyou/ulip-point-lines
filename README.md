@@ -2,8 +2,6 @@
 
 Hey! If you came here from my Instagram (**[@ahnaf.one1](https://www.instagram.com/toha.did)**), welcome! 🤍
 
-I made this interactive 3D flower visual for my reels. Everything—all **7 flower modes** (Lily, Rose, Red Spider Lily, Sunflower, Lavender, Hydrangea, and a Mixed Bouquet)—lives inside **one single file** (`botanical-point-lines.html`).
-
 Even if you have **never written a single line of code in your life**, you can run this on your own laptop in 2 minutes. Just follow the 3 easy steps below!
 
 ---
