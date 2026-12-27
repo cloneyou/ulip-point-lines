@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Living Horology — Point Lines &amp; 2027 Lily Ritual</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg: #000000;
+    --dock-bg: rgba(10, 8, 10, 0.72);
+    --drawer-bg: rgba(11, 8, 11, 0.88);
+    --border: rgba(241, 207, 217, 0.22);
+    --border-accent: rgba(231, 69, 109, 0.52);
+    --text: #f7eef0;
+    --text-dim: #b49aa2;
+    --accent: #e7456d;
+    --gold: #ddbf45;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    touch-action: none;
+  }
+
+  canvas#scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas#scene:active { cursor: grabbing; }
+
+  /* UI Chrome wrapper for H (Clean View) toggle */
+  .ui-chrome {
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  body.clean-view .ui-chrome {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden;
+  }
+
+  /* Centered Floating Glassmorphic Bottom Dock */
+  .dock-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    transition: opacity 0.55s ease;
+  }
+  .dock-wrap.ritual-dim {
+    opacity: 0.18;
+  }
+  .dock-wrap.ritual-dim:hover,
+  .dock-wrap.ritual-dim:focus-within {
+    opacity: 0.96;
+  }
+
+  .dock {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 46px;
+    padding: 0 10px;
+    background: var(--dock-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .dock-side {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    appearance: none;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .icon-btn:hover {
+    background: rgba(241, 207, 217, 0.12);
+    color: #fff;
+  }
+  .icon-btn.active {
+    background: rgba(231, 69, 109, 0.22);
+    border-color: rgba(231, 69, 109, 0.52);
+    color: #fff;
+  }
+  .icon-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  /* Subtle Return-to-Watch pill shown during/after ritual */
+  .watch-return-btn {
+    display: none;
+    margin-left: 2px;
+    border-color: rgba(221, 191, 69, 0.38);
+    color: #f4df95;
+  }
+  .watch-return-btn.show {
+    display: inline-flex;
+  }
+
+  /* Centerpiece Sculptural Flower-Shaped Button */
+  .flower-slot {
+    position: relative;
+    width: 68px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 6px;
+    flex-shrink: 0;
+  }
+
+  .flower-btn {
+    position: relative;
+    top: -10px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 1px solid rgba(241, 207, 217, 0.28);
+    background: radial-gradient(circle at 50% 45%, rgba(40, 10, 20, 0.96), rgba(8, 5, 8, 0.98) 72%);
+    box-shadow:
+      0 8px 28px rgba(0, 0, 0, 0.92),
+      0 0 22px rgba(231, 69, 109, 0.26),
+      inset 0 0 14px rgba(231, 69, 109, 0.16);
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    outline: none;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+    animation: flowerBreathe 3.8s ease-in-out infinite;
+  }
+
+  @keyframes flowerBreathe {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.92), 0 0 18px rgba(231, 69, 109, 0.22), inset 0 0 12px rgba(231, 69, 109, 0.14);
+    }
+    50% {
+      transform: scale(1.04);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.94), 0 0 32px rgba(231, 69, 109, 0.45), inset 0 0 16px rgba(221, 191, 69, 0.22);
+    }
+  }
+
+  .flower-btn:hover {
+    animation: none;
+    transform: scale(1.13);
+    border-color: rgba(241, 207, 217, 0.65);
+    box-shadow:
+      0 12px 36px rgba(0, 0, 0, 0.95),
+      0 0 40px rgba(231, 69, 109, 0.65),
+      0 0 18px rgba(221, 191, 69, 0.35);
+  }
+  .flower-btn:active {
+    transform: scale(1.04);
+  }
+
+  .flower-svg {
+    width: 50px;
+    height: 50px;
+    overflow: visible;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .flower-btn:hover .flower-svg {
+    transform: rotate(12deg) scale(1.06);
+  }
+
+  /* Clockwise radial progress ring around flower */
+  .progress-ring {
+    position: absolute;
+    inset: -5px;
+    width: 74px;
+    height: 74px;
+    pointer-events: none;
+    transform: rotate(-90deg);
+  }
+  .progress-ring-bg {
+    fill: none;
+    stroke: rgba(241, 207, 217, 0.12);
+    stroke-width: 1.5;
+  }
+  .progress-ring-fill {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 213.628;
+    stroke-dashoffset: 213.628;
+    transition: stroke 0.3s ease;
+  }
+
+  /* Micro tooltip above flower button on hover */
+  .flower-tooltip {
+    position: absolute;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(12, 8, 12, 0.88);
+    border: 1px solid rgba(241, 207, 217, 0.25);
+    color: #fff2f6;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    backdrop-filter: blur(10px);
+  }
+  .flower-btn:hover .flower-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Collapsible Studio Drawer */
+  .drawer {
+    position: fixed;
+    right: 18px;
+    bottom: 82px;
+    z-index: 45;
+    width: min(304px, calc(100vw - 32px));
+    max-height: calc(100vh - 118px);
+    overflow-y: auto;
+    padding: 15px 16px;
+    background: var(--drawer-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.9);
+    font-size: 11px;
+    display: none;
+  }
+  .drawer.open { display: block; }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 9px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(241, 207, 217, 0.14);
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    font-size: 9.5px;
+    color: #ffe4ec;
+  }
+
+  .ctrl { margin-bottom: 11px; }
+  .ctrl:last-child { margin-bottom: 0; }
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    color: var(--text-dim);
+    font-size: 10.5px;
+  }
+  .ctrl-top span:last-child {
+    color: #f4df95;
+    font-size: 10px;
+  }
+
+  .preset-grid, .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .chip-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-dim);
+    border: 1px solid rgba(241, 207, 217, 0.16);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.16s ease;
+  }
+  .chip-btn:hover { color: #fff; border-color: rgba(241, 207, 217, 0.42); }
+  .chip-btn.active {
+    background: rgba(231, 69, 109, 0.24);
+    border-color: rgba(231, 69, 109, 0.65);
+    color: #fff;
+  }
+  .swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    flex-shrink: 0;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 3px;
+    appearance: none;
+    background: rgba(241, 207, 217, 0.2);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff2f6;
+    border: 2px solid #b52045;
+    box-shadow: 0 0 8px rgba(231, 69, 109, 0.65);
+  }
+
+  .hint-line {
+    margin-top: 11px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(241, 207, 217, 0.12);
+    font-size: 9.2px;
+    line-height: 1.55;
+    color: rgba(241, 207, 217, 0.48);
+  }
+
+  /* Collapsible Code Inspector Drawer */
+  .code-drawer {
+    position: fixed;
+    left: 18px;
+    bottom: 82px;
+    z-index: 45;
+    width: min(448px, calc(100vw - 32px));
+    padding: 13px 15px;
+    background: var(--drawer-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.9);
+    font-size: 10.2px;
+    line-height: 1.6;
+    display: none;
+  }
+  .code-drawer.open { display: block; }
+  .code-line {
+    white-space: pre;
+    overflow-x: auto;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  .code-line.active-line {
+    background: rgba(231, 69, 109, 0.15);
+    border-left: 2px solid #e7456d;
+  }
+  .ln { color: #755b63; margin-right: 9px; }
+  .kw { color: #e7456d; }
+  .fn { color: #ffe270; }
+  .cm { color: #847a79; }
+  .num { color: #7ec4ff; }
+  .live { color: #a7f3d0; }
+  .telemetry {
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(241, 207, 217, 0.12);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 9.5px;
+    color: var(--text-dim);
+  }
+  .telemetry b { color: #f4df95; font-weight: 500; }
+
+  @media (max-width: 600px) {
+    .dock-wrap { bottom: 14px; }
+    .dock { height: 44px; padding: 0 7px; gap: 3px; }
+    .icon-btn { height: 30px; min-width: 28px; padding: 0 6px; font-size: 9.5px; }
+    .btn-label { display: none; }
+    .flower-slot { width: 58px; margin: 0 3px; }
+    .flower-btn { width: 58px; height: 58px; top: -9px; }
+    .progress-ring { width: 68px; height: 68px; }
+    .flower-svg { width: 44px; height: 44px; }
+    .drawer, .code-drawer { bottom: 76px; left: 14px; right: 14px; width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<!-- Collapsible Code Inspector -->
+<div class="code-drawer ui-chrome" id="codeDrawer">
+  <div class="drawer-head">
+    <span id="codeTitle">episodes/watch.py &gt; wind_spring(t)</span>
+    <span class="live" id="codeBadge">IDLE</span>
+  </div>
+  <div id="codeBody"></div>
+  <div class="telemetry">
+    <span>phase: <b id="telPhase">Watch</b></span>
+    <span>frame: <b id="telFrame">154/450</b></span>
+    <span>glyphs: <b id="telGlyphs">0</b></span>
+    <span>sweep: <b id="telSweep">0°</b></span>
+    <span>swing: <b id="telSwing">0.000</b></span>
+    <span>fps: <b id="telFps">60</b></span>
+  </div>
+</div>
+
+<!-- Collapsible Studio Drawer -->
+<div class="drawer ui-chrome" id="studioDrawer">
+  <div class="drawer-head">
+    <span>Atelier Studio</span>
+    <span id="presetLabel" style="color:var(--text-dim)">Lily Soul</span>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-top"><span>Color Palette</span><span id="paletteHint">Default</span></div>
+    <div class="preset-grid">
+      <button class="chip-btn active" data-preset="lily" type="button">
+        <span class="swatch" style="background:linear-gradient(135deg,#e7456d,#ddbf45,#456f2e)"></span>Lily Soul
+      </button>
+      <button class="chip-btn" data-preset="royal" type="button">
+        <span class="swatch" style="background:linear-gradient(135deg,#4c8bf5,#f3dc8a,#1e4fa3)"></span>Royal Atelier
+      </button>
+      <button class="chip-btn" data-preset="orchid" type="button">
+        <span class="swatch" style="background:linear-gradient(135deg,#d66efd,#f5c6aa,#8a2be2)"></span>Twilight Orchid
+      </button>
+      <button class="chip-btn" data-preset="vintage" type="button">
+        <span class="swatch" style="background:linear-gradient(135deg,#f2d48c,#debc75,#8a662b)"></span>Vintage Gold
+      </button>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-top"><span>Render Mode (1–4)</span><span id="modeLabel">Point Lines</span></div>
+    <div class="mode-grid">
+      <button class="chip-btn active" data-mode="point-lines" type="button">1 · Point Lines</button>
+      <button class="chip-btn" data-mode="points" type="button">2 · Points</button>
+      <button class="chip-btn" data-mode="wireframe" type="button">3 · Wireframe</button>
+      <button class="chip-btn" data-mode="glyphs" type="button">4 · Glyphs</button>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-top"><span>Silk Whiskers</span><span id="valWhiskers">1.00</span></div>
+    <input type="range" id="slWhiskers" min="0" max="1.6" step="0.05" value="1.0">
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-top"><span>Velvet Stipple</span><span id="valStipple">1.00</span></div>
+    <input type="range" id="slStipple" min="0.25" max="1.5" step="0.05" value="1.0">
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-top"><span>Motion Streaks</span><span id="valStreaks">1.00</span></div>
+    <input type="range" id="slStreaks" min="0" max="1.6" step="0.05" value="1.0">
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-top"><span>Bloom &amp; Motes</span><span id="valGlow">1.00</span></div>
+    <input type="range" id="slGlow" min="0" max="1.6" step="0.05" value="1.0">
+  </div>
+
+  <div class="ctrl">
+    <div class="ctrl-top"><span>Speed</span><span id="valSpeed">1.00×</span></div>
+    <input type="range" id="slSpeed" min="0.2" max="2.2" step="0.05" value="1.0">
+  </div>
+
+  <div class="ctrl">
+    <div class="mode-grid">
+      <button class="chip-btn active" id="btnSoundDrawer" type="button">Sound: On</button>
+      <button class="chip-btn" id="btnCleanView" type="button">Clean View (H)</button>
+    </div>
+  </div>
+
+  <div class="hint-line">
+    Drag: Orbit 3D · Wheel/Pinch: Zoom · R / Dbl-Click: Reset<br>
+    T: 2027 Flower Ritual · Space: Play/Pause · M: Mute · H: UI
+  </div>
+</div>
+
+<!-- Centered Floating Glassmorphic Bottom Dock -->
+<div class="dock-wrap ui-chrome" id="dockWrap">
+  <div class="dock">
+    <div class="dock-side">
+      <button class="icon-btn" id="btnPlay" title="Play / Pause (Space)" type="button">
+        <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="5" width="4" height="14" rx="1"/>
+          <rect x="14" y="5" width="4" height="14" rx="1"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnReset" title="Reset Camera (R)" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnSound" title="Sound On/Off (M)" type="button">
+        <svg id="iconSound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.22"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Centerpiece Sculptural Flower-Shaped Button -->
+    <div class="flower-slot">
+      <button class="flower-btn" id="btnFlower" title="Trigger 2027 Ritual (T)" type="button" aria-label="2027 Flower Ritual">
+        <svg class="progress-ring" viewBox="0 0 74 74">
+          <circle class="progress-ring-bg" cx="37" cy="37" r="34"></circle>
+          <circle class="progress-ring-fill" id="progressRingFill" cx="37" cy="37" r="34"></circle>
+        </svg>
+        <svg class="flower-svg" id="flowerSvg" viewBox="-50 -50 100 100">
+          <defs>
+            <radialGradient id="petalGrad" cx="50%" cy="76%" r="68%">
+              <stop offset="0%" id="pg0" stop-color="#4e0c1b"/>
+              <stop offset="42%" id="pg1" stop-color="#b52045"/>
+              <stop offset="80%" id="pg2" stop-color="#e7456d"/>
+              <stop offset="100%" id="pg3" stop-color="#f1cfd9"/>
+            </radialGradient>
+            <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" id="cg0" stop-color="#fff4d6"/>
+              <stop offset="50%" id="cg1" stop-color="#ddbf45"/>
+              <stop offset="100%" id="cg2" stop-color="rgba(231,69,109,0)"/>
+            </radialGradient>
+          </defs>
+          <!-- Fine radiating silk hair filaments -->
+          <g id="flowerWhiskers" stroke="#f1cfd9" stroke-opacity="0.55" stroke-width="0.65" stroke-linecap="round"></g>
+          <!-- 6 Layered Sculptural Lily Petals -->
+          <g id="flowerPetals"></g>
+          <!-- Inner delicate filament petals -->
+          <g id="flowerInnerPetals"></g>
+          <!-- 6 Gold-tipped Stamens & Rust Anthers -->
+          <g id="flowerStamens"></g>
+          <!-- Glowing ruby-gold pistil center -->
+          <circle cx="0" cy="0" r="10.5" fill="url(#centerGlow)"/>
+          <circle cx="0" cy="0" r="3.8" id="flowerPistil" fill="#fff5e0"/>
+        </svg>
+        <span class="flower-tooltip" id="flowerTooltip">2027 Ritual</span>
+      </button>
+    </div>
+
+    <div class="dock-side">
+      <button class="icon-btn watch-return-btn" id="btnWatchReturn" title="Return to Watch Movement" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="8"/>
+          <path d="M12 8v4l3 2"/>
+        </svg>
+        <span class="btn-label">Watch</span>
+      </button>
+      <button class="icon-btn" id="btnStudio" title="Atelier Studio" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor"/>
+          <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/>
+          <line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2" fill="currentColor"/>
+        </svg>
+        <span class="btn-label">Studio</span>
+      </button>
+      <button class="icon-btn" id="btnCode" title="Code Inspector" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
+        </svg>
+        <span class="btn-label">Code</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const BEATS = 5;
+  const CYCLE_FRAMES = 450;
+  const RITUAL_DURATION = 13.8; // Acts I–IV -> infinite Act V finale
+  const GOLDEN_ANGLE = 2.399963229728653; // 137.508 deg in rad
+
+  // Deterministic PRNG (Mulberry32)
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(20271226);
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = (t) => {
+    t = clamp(t, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const easeOutBack = (t) => {
+    t = clamp(t, 0, 1);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mixHex(h1, h2, t) {
+    const a = hexToRgb(h1), b = hexToRgb(h2);
+    t = clamp(t, 0, 1);
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * t),
+      Math.round(a[1] + (b[1] - a[1]) * t),
+      Math.round(a[2] + (b[2] - a[2]) * t)
+    ];
+  }
+  function rgbStr(rgb, a = 1) {
+    return a >= 1 ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a.toFixed(3)})`;
+  }
+
+  // -------------------------------------------------------------------------
+  // 1. FOUR LIVE COLOR PRESETS (Default: Lily Soul)
+  // -------------------------------------------------------------------------
+  const PRESETS = {
+    lily: {
+      name: 'Lily Soul',
+      petal: ['#4e0c1b', '#b52045', '#e7456d', '#f1cfd9'],
+      streak: ['#605a59', '#7c7574', '#998f8e'],
+      whisker: '#f1cfd9',
+      whiskerDim: '#c7b0b2',
+      speckle: ['#4e0c1b', '#561a28', '#22060d'],
+      accent: '#e7456d',
+      gold: '#ddbf45',
+      goldDeep: '#bc8333',
+      rust: '#9c4c1a',
+      rustHi: '#b05b2e',
+      stem: ['#456f2e', '#7b8d4c'],
+      jewel: '#ff3064',
+      jewelRim: '#f1cfd9',
+      base: { inner: '#4e0c1b', mid: '#b52045', glow: '#bc8333', outer: '#ddbf45', patina: '#7b8d4c' },
+      gears: [
+        { outer: '#ddbf45', outerHi: '#bc8333', inner: '#456f2e', innerHi: '#7b8d4c', spoke: '#7b8d4c', rim: '#f1cfd9' },
+        { outer: '#ffe272', outerHi: '#ddbf45', inner: '#b05b2e', innerHi: '#9c4c1a', spoke: '#ffe272', rim: '#fff2f6' },
+        { outer: '#9c4c1a', outerHi: '#b05b2e', inner: '#4e0c1b', innerHi: '#b52045', spoke: '#bc8333', rim: '#f1cfd9' },
+        { outer: '#b52045', outerHi: '#e7456d', inner: '#ddbf45', innerHi: '#ffe272', spoke: '#ddbf45', rim: '#f1cfd9' },
+        { outer: '#f0d86c', outerHi: '#ddbf45', inner: '#7b8d4c', innerHi: '#9c4c1a', spoke: '#f0d86c', rim: '#fff4da' },
+        { outer: '#ddbf45', outerHi: '#ffe272', inner: '#b52045', innerHi: '#e7456d', spoke: '#f1cfd9', rim: '#fff2f6' }
+      ],
+      spring: ['#e7456d', '#ddbf45', '#fff2f6'],
+      numeral: ['#4e0c1b', '#b52045', '#e7456d', '#ddbf45', '#f1cfd9'],
+      motes: ['#ddbf45', '#f1cfd9', '#e7456d', '#7b8d4c']
+    },
+    royal: {
+      name: 'Royal Atelier',
+      petal: ['#0d1b3a', '#1e4fa3', '#4c8bf5', '#e8eef7'],
+      streak: ['#46505e', '#697587', '#8f9db3'],
+      whisker: '#e8eef7',
+      whiskerDim: '#b2c0d6',
+      speckle: ['#0d1b3a', '#16284d', '#091124'],
+      accent: '#4c8bf5',
+      gold: '#f3dc8a',
+      goldDeep: '#c9a84c',
+      rust: '#b57b3c',
+      rustHi: '#d49d5a',
+      stem: ['#285943', '#4a9171'],
+      jewel: '#4c8bf5',
+      jewelRim: '#e8eef7',
+      base: { inner: '#0d1b3a', mid: '#1e4fa3', glow: '#c9a84c', outer: '#f3dc8a', patina: '#4c8bf5' },
+      gears: [
+        { outer: '#f3dc8a', outerHi: '#c9a84c', inner: '#0d1b3a', innerHi: '#1e4fa3', spoke: '#4c8bf5', rim: '#e8eef7' },
+        { outer: '#f3dc8a', outerHi: '#fff1bf', inner: '#c9a84c', innerHi: '#8a662b', spoke: '#f3dc8a', rim: '#ffffff' },
+        { outer: '#c9a84c', outerHi: '#a38036', inner: '#0d1b3a', innerHi: '#1e4fa3', spoke: '#4c8bf5', rim: '#e8eef7' },
+        { outer: '#1e4fa3', outerHi: '#4c8bf5', inner: '#c9a84c', innerHi: '#f3dc8a', spoke: '#f3dc8a', rim: '#e8eef7' },
+        { outer: '#f3dc8a', outerHi: '#c9a84c', inner: '#1e4fa3', innerHi: '#4c8bf5', spoke: '#4c8bf5', rim: '#ffffff' },
+        { outer: '#c9a84c', outerHi: '#f3dc8a', inner: '#1e4fa3', innerHi: '#4c8bf5', spoke: '#e8eef7', rim: '#ffffff' }
+      ],
+      spring: ['#4c8bf5', '#f3dc8a', '#ffffff'],
+      numeral: ['#0d1b3a', '#1e4fa3', '#4c8bf5', '#f3dc8a', '#e8eef7'],
+      motes: ['#f3dc8a', '#4c8bf5', '#e8eef7', '#c9a84c']
+    },
+    orchid: {
+      name: 'Twilight Orchid',
+      petal: ['#2d0e3a', '#8a2be2', '#d66efd', '#f2d9f7'],
+      streak: ['#4c4254', '#6d6078', '#9686a3'],
+      whisker: '#f2d9f7',
+      whiskerDim: '#c7a9cf',
+      speckle: ['#2d0e3a', '#401452', '#1a0724'],
+      accent: '#d66efd',
+      gold: '#f5c6aa',
+      goldDeep: '#d48c70',
+      rust: '#b36252',
+      rustHi: '#d48c70',
+      stem: ['#3f594c', '#699982'],
+      jewel: '#d66efd',
+      jewelRim: '#f2d9f7',
+      base: { inner: '#2d0e3a', mid: '#8a2be2', glow: '#d48c70', outer: '#f5c6aa', patina: '#d66efd' },
+      gears: [
+        { outer: '#f5c6aa', outerHi: '#d48c70', inner: '#2d0e3a', innerHi: '#8a2be2', spoke: '#d66efd', rim: '#f2d9f7' },
+        { outer: '#f5c6aa', outerHi: '#ffe2d1', inner: '#d48c70', innerHi: '#9c5a44', spoke: '#f5c6aa', rim: '#ffffff' },
+        { outer: '#d48c70', outerHi: '#b36252', inner: '#2d0e3a', innerHi: '#8a2be2', spoke: '#d66efd', rim: '#f2d9f7' },
+        { outer: '#8a2be2', outerHi: '#d66efd', inner: '#d48c70', innerHi: '#f5c6aa', spoke: '#f5c6aa', rim: '#f2d9f7' },
+        { outer: '#f5c6aa', outerHi: '#d48c70', inner: '#8a2be2', innerHi: '#d66efd', spoke: '#d66efd', rim: '#f2d9f7' },
+        { outer: '#d48c70', outerHi: '#f5c6aa', inner: '#8a2be2', innerHi: '#d66efd', spoke: '#f2d9f7', rim: '#ffffff' }
+      ],
+      spring: ['#d66efd', '#f5c6aa', '#ffffff'],
+      numeral: ['#2d0e3a', '#8a2be2', '#d66efd', '#f5c6aa', '#f2d9f7'],
+      motes: ['#f5c6aa', '#d66efd', '#f2d9f7', '#d48c70']
+    },
+    vintage: {
+      name: 'Vintage Gold',
+      petal: ['#412c14', '#8a662b', '#debc75', '#f2d48c'],
+      streak: ['#4f463b', '#6e6253', '#948673'],
+      whisker: '#c3b79c',
+      whiskerDim: '#9e9176',
+      speckle: ['#412c14', '#2e1d0b', '#543918'],
+      accent: '#debc75',
+      gold: '#f2d48c',
+      goldDeep: '#8a662b',
+      rust: '#8a5223',
+      rustHi: '#b07133',
+      stem: ['#575933', '#8c8a50'],
+      jewel: '#f2d48c',
+      jewelRim: '#c3b79c',
+      base: { inner: '#412c14', mid: '#8a662b', glow: '#debc75', outer: '#f2d48c', patina: '#c3b79c' },
+      gears: [
+        { outer: '#f2d48c', outerHi: '#debc75', inner: '#412c14', innerHi: '#8a662b', spoke: '#c3b79c', rim: '#f2d48c' },
+        { outer: '#f2d48c', outerHi: '#fff1c9', inner: '#8a662b', innerHi: '#412c14', spoke: '#f2d48c', rim: '#fff7e0' },
+        { outer: '#8a662b', outerHi: '#debc75', inner: '#412c14', innerHi: '#8a662b', spoke: '#c3b79c', rim: '#f2d48c' },
+        { outer: '#debc75', outerHi: '#f2d48c', inner: '#8a662b', innerHi: '#f2d48c', spoke: '#f2d48c', rim: '#c3b79c' },
+        { outer: '#f2d48c', outerHi: '#debc75', inner: '#8a662b', innerHi: '#debc75', spoke: '#c3b79c', rim: '#fff7e0' },
+        { outer: '#debc75', outerHi: '#f2d48c', inner: '#8a662b', innerHi: '#c3b79c', spoke: '#f2d48c', rim: '#fff7e0' }
+      ],
+      spring: ['#8a662b', '#debc75', '#f2d48c'],
+      numeral: ['#412c14', '#8a662b', '#debc75', '#f2d48c', '#c3b79c'],
+      motes: ['#f2d48c', '#debc75', '#c3b79c', '#8a662b']
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // 2. PROCEDURAL INLINE SVG SCULPTURAL FLOWER BUTTON BUILDER
+  // -------------------------------------------------------------------------
+  function buildFlowerSVG() {
+    const whiskersG = document.getElementById('flowerWhiskers');
+    const petalsG = document.getElementById('flowerPetals');
+    const innerG = document.getElementById('flowerInnerPetals');
+    const stamensG = document.getElementById('flowerStamens');
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, attrs) => {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    };
+
+    // 36 delicate radiating blush whiskers
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * TAU;
+      const r1 = 22 + (i % 3) * 3;
+      const r2 = 39 + (i % 4) * 3.2;
+      whiskersG.appendChild(mk('line', {
+        x1: (Math.cos(a) * r1).toFixed(1),
+        y1: (Math.sin(a) * r1).toFixed(1),
+        x2: (Math.cos(a) * r2).toFixed(1),
+        y2: (Math.sin(a) * r2).toFixed(1)
+      }));
+    }
+
+    // 6 tapered curved Oriental Lily petals
+    for (let i = 0; i < 6; i++) {
+      const deg = i * 60;
+      const p = mk('path', {
+        d: 'M 0 0 C -14 -12, -16 -30, 0 -41 C 16 -30, 14 -12, 0 0 Z',
+        fill: 'url(#petalGrad)',
+        stroke: '#f1cfd9',
+        'stroke-opacity': '0.52',
+        'stroke-width': '0.65',
+        transform: `rotate(${deg})`
+      });
+      p.dataset.role = 'petal';
+      petalsG.appendChild(p);
+    }
+
+    // 6 inner fine-line filament petals offset 30°
+    for (let i = 0; i < 6; i++) {
+      const deg = i * 60 + 30;
+      const ip = mk('path', {
+        d: 'M 0 0 C -7 -10, -7 -21, 0 -29 C 7 -21, 7 -10, 0 0 Z',
+        fill: 'rgba(241, 207, 217, 0.14)',
+        stroke: '#ddbf45',
+        'stroke-opacity': '0.72',
+        'stroke-width': '0.6',
+        transform: `rotate(${deg})`
+      });
+      ip.dataset.role = 'innerPetal';
+      innerG.appendChild(ip);
+    }
+
+    // 6 gold-tipped stamens & rust anther pollen beads
+    for (let i = 0; i < 6; i++) {
+      const a = ((i * 60 + 30) * Math.PI) / 180;
+      const x2 = Math.sin(a) * 20;
+      const y2 = -Math.cos(a) * 20;
+      const line = mk('line', {
+        x1: 0, y1: 0, x2: x2.toFixed(1), y2: y2.toFixed(1),
+        stroke: '#ddbf45', 'stroke-width': '0.9', 'stroke-linecap': 'round'
+      });
+      line.dataset.role = 'stamen';
+      const anther = mk('ellipse', {
+        cx: x2.toFixed(1), cy: y2.toFixed(1), rx: 3.1, ry: 1.7,
+        fill: '#9c4c1a', stroke: '#ddbf45', 'stroke-width': '0.5',
+        transform: `rotate(${i * 60 + 30} ${x2.toFixed(1)} ${y2.toFixed(1)})`
+      });
+      anther.dataset.role = 'anther';
+      stamensG.appendChild(line);
+      stamensG.appendChild(anther);
+    }
+  }
+  buildFlowerSVG();
+
+  function syncFlowerColors(pal) {
+    document.getElementById('pg0').setAttribute('stop-color', pal.petal[0]);
+    document.getElementById('pg1').setAttribute('stop-color', pal.petal[1]);
+    document.getElementById('pg2').setAttribute('stop-color', pal.petal[2]);
+    document.getElementById('pg3').setAttribute('stop-color', pal.petal[3]);
+    document.getElementById('cg0').setAttribute('stop-color', pal.petal[3]);
+    document.getElementById('cg1').setAttribute('stop-color', pal.gold);
+    document.getElementById('cg2').setAttribute('stop-color', 'rgba(0,0,0,0)');
+    document.getElementById('flowerWhiskers').setAttribute('stroke', pal.whisker);
+    document.getElementById('flowerPistil').setAttribute('fill', pal.petal[3]);
+    document.getElementById('progressRingFill').setAttribute('stroke', pal.gold);
+    document.querySelectorAll('[data-role="petal"]').forEach((el) => el.setAttribute('stroke', pal.whisker));
+    document.querySelectorAll('[data-role="innerPetal"]').forEach((el) => el.setAttribute('stroke', pal.gold));
+    document.querySelectorAll('[data-role="stamen"]').forEach((el) => el.setAttribute('stroke', pal.gold));
+    document.querySelectorAll('[data-role="anther"]').forEach((el) => {
+      el.setAttribute('fill', pal.rust);
+      el.setAttribute('stroke', pal.gold);
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. PRE-RENDERED OFFSCREEN RADIAL GLOW SPRITES (Zero per-particle shadowBlur!)
+  // -------------------------------------------------------------------------
+  function makeGlowSprite(innerHex, midRgba) {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    const gctx = c.getContext('2d');
+    const g = gctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+    g.addColorStop(0, innerHex);
+    g.addColorStop(0.28, midRgba);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, 96, 96);
+    return c;
+  }
+  let glowSprites = {};
+  function rebuildGlowSprites(pal) {
+    const ac = hexToRgb(pal.accent);
+    const gd = hexToRgb(pal.gold);
+    const wh = hexToRgb(pal.whisker);
+    glowSprites = {
+      accent: makeGlowSprite(pal.accent, `rgba(${ac[0]},${ac[1]},${ac[2]},0.36)`),
+      gold: makeGlowSprite(pal.gold, `rgba(${gd[0]},${gd[1]},${gd[2]},0.32)`),
+      pearl: makeGlowSprite('#fff7fa', `rgba(${wh[0]},${wh[1]},${wh[2]},0.30)`)
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. OPTIONAL PROCEDURAL WEB AUDIO (Zero External Files)
+  // -------------------------------------------------------------------------
+  const audio = {
+    ctx: null,
+    enabled: true,
+    master: null,
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.enabled ? 0.42 : 0;
+        this.master.connect(this.ctx.destination);
+      } catch (_) {}
+    },
+    setEnabled(val) {
+      this.enabled = val;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(val ? 0.42 : 0, this.ctx.currentTime, 0.05);
+      }
+    },
+    playBloomDrone() {
+      if (!this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      const freqs = [146.83, 220.0, 293.66]; // D3 A3 D4 warm open fifth
+      freqs.forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f * 0.96, now);
+        osc.frequency.exponentialRampToValueAtTime(f, now + 1.4);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.08 / (idx + 1), now + 0.65);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+        osc.connect(g); g.connect(this.master);
+        osc.start(now); osc.stop(now + 2.6);
+      });
+    },
+    playDetent(stepIdx) {
+      if (!this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      // Ascending pentatonic crystalline chimes (D5 E5 F#5 A5 B5 D6)
+      const pent = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
+      const f = pent[stepIdx % pent.length];
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc.connect(g); g.connect(this.master);
+      osc.start(now); osc.stop(now + 0.45);
+    },
+    playCountdownBeat(num) {
+      if (!this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      // Soft horological tick-tock click
+      const click = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      click.type = 'square';
+      click.frequency.setValueAtTime(num % 2 === 0 ? 1850 : 1480, now);
+      cg.gain.setValueAtTime(0.035, now);
+      cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      click.connect(cg); cg.connect(this.master);
+      click.start(now); click.stop(now + 0.04);
+
+      // Luminous glass bell harmonic chime
+      const bellFreqs = { 5: 392.0, 4: 440.0, 3: 493.88, 2: 587.33, 1: 659.25 };
+      const f = bellFreqs[num] || 587.33;
+      const bell = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(f, now);
+      bg.gain.setValueAtTime(0.0001, now);
+      bg.gain.linearRampToValueAtTime(0.14, now + 0.015);
+      bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+      bell.connect(bg); bg.connect(this.master);
+      bell.start(now); bell.stop(now + 1.0);
+    },
+    playFinaleChord() {
+      if (!this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      // Resonant D major-9th celesta / warm glass-harp chord swell
+      const chord = [293.66, 369.99, 440.0, 554.37, 659.25, 880.0];
+      chord.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        const delay = i * 0.055;
+        osc.frequency.setValueAtTime(f, now + delay);
+        g.gain.setValueAtTime(0.0001, now + delay);
+        g.gain.linearRampToValueAtTime(0.10 / (1 + i * 0.14), now + delay + 0.18);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 3.8);
+        osc.connect(g); g.connect(this.master);
+        osc.start(now + delay); osc.stop(now + delay + 4.0);
+      });
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // 5. STATE & RESPONSIVE CANVAS
+  // -------------------------------------------------------------------------
+  const state = {
+    playing: true,
+    frame: 154,
+    presetKey: 'lily',
+    mode: 'point-lines', // 'point-lines' | 'points' | 'wireframe' | 'glyphs'
+    whiskers: 1.0,
+    stipple: 1.0,
+    streaks: 1.0,
+    glow: 1.0,
+    speed: 1.0,
+    yaw: -0.04,
+    pitch: 0.855, // ~49° tilt in rest watch view
+    roll: -0.054, // -3.1° roll
+    targetYaw: -0.04,
+    targetPitch: 0.855,
+    targetRoll: -0.054,
+    zoom: 1.0,
+    targetZoom: 1.0,
+    // Ritual state machine: 'watch' | 'ritual' | 'finale'
+    phase: 'watch',
+    ritualTime: 0,
+    lockedFlags: [false, false, false, false, false, false],
+    lastCountdownNum: 0,
+    finaleChordPlayed: false,
+    transition2026Played: false,
+    lastBurstBeat: -1,
+    activeDigit: ''
+  };
+  const WATCH_CAM = { yaw: -0.04, pitch: 0.855, roll: -0.054, zoom: 1.0 };
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let width = 0, height = 0, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(document.body);
+  resize();
+
+  syncFlowerColors(PRESETS[state.presetKey]);
+  rebuildGlowSprites(PRESETS[state.presetKey]);
+
+  // -------------------------------------------------------------------------
+  // 6. BACKGROUND STREAKS, STEMS, MOTES & SHOCKWAVES
+  // -------------------------------------------------------------------------
+  const STREAK_COUNT = 220;
+  const streaks = Array.from({ length: STREAK_COUNT }, () => ({
+    yNorm: (rng() - 0.5) * 1.48,
+    xCenter: (rng() - 0.5) * 0.28,
+    len: 0.36 + rng() * 0.56,
+    thick: 0.45 + rng() * 1.35,
+    alpha: 0.08 + rng() * 0.24,
+    cIdx: Math.floor(rng() * 3),
+    phase: rng() * TAU,
+    speed: 0.22 + rng() * 0.52,
+    parallax: 0.35 + rng() * 0.85
+  }));
+
+  const MOTES_COUNT = 110;
+  const motes = Array.from({ length: MOTES_COUNT }, () => ({
+    x: (rng() - 0.5) * 2.1,
+    y: (rng() - 0.5) * 2.1,
+    z: (rng() - 0.5) * 1.2,
+    size: 1.0 + rng() * 2.4,
+    speed: 0.035 + rng() * 0.085,
+    sway: 0.03 + rng() * 0.08,
+    phase: rng() * TAU,
+    cIdx: Math.floor(rng() * 4)
+  }));
+
+  // Subtle curved botanical emerald stems behind the lower movement
+  const watchStems = Array.from({ length: 6 }, (_, i) => {
+    const sx = -0.34 + i * 0.14 + (rng() - 0.5) * 0.04;
+    return {
+      x0: sx, y0: 0.86, z0: -0.18,
+      cx: sx + (rng() - 0.5) * 0.28, cy: 0.32 + (rng() - 0.5) * 0.16, cz: -0.14,
+      x1: sx + (rng() - 0.5) * 0.38, y1: -0.12 - rng() * 0.22, z1: -0.06,
+      phase: rng() * TAU
+    };
+  });
+
+  // Dynamic shockwave rings & spark bursts
+  const shockwaves = [];
+  function spawnShockwave(x, y, z, maxR, color, dur = 1.1, isLily = false) {
+    shockwaves.push({ x, y, z, maxR, color, age: 0, dur, isLily });
+  }
+
+  // -------------------------------------------------------------------------
+  // 7. EXACT 3D WATCH MOVEMENT GEOMETRY (Preserved)
+  // -------------------------------------------------------------------------
+  const GLYPHS = ['·', ':', '+', '*', '◇', '✦', 'o'];
+
+  function buildBasePlate() {
+    const rIn = 0.26, rOut = 0.81;
+    const stipples = [], edges = [], whiskers = [];
+
+    for (let i = 0; i < 4200; i++) {
+      const u = Math.pow(rng(), 0.72);
+      const r = lerp(rIn, rOut, u);
+      const theta = rng() * TAU;
+      const flute = Math.sin(theta * 48) * 0.011 * u;
+      const z = -0.09 + 0.14 * Math.pow(u, 1.8) + flute;
+      const isSpeckle = rng() < 0.22;
+      const isPatina = !isSpeckle && u < 0.52 && rng() < 0.14;
+      stipples.push({
+        x: r * Math.cos(theta), y: r * Math.sin(theta), z, u,
+        size: isSpeckle ? (0.9 + rng() * 1.4) : (0.85 + rng() * 1.6),
+        kind: isSpeckle ? 'speckle' : (isPatina ? 'patina' : 'base'),
+        darkIdx: Math.floor(rng() * 3),
+        glyph: GLYPHS[Math.floor(rng() * GLYPHS.length)],
+        seed: rng()
+      });
+    }
+
+    // Concentric & radial guilloché rings
+    for (let ir = 0; ir < 11; ir++) {
+      const u = ir / 10;
+      const r = lerp(rIn + 0.03, rOut, u);
+      const z = -0.09 + 0.14 * Math.pow(u, 1.8);
+      const segs = 72;
+      for (let ia = 0; ia < segs; ia += 2) {
+        const a1 = (ia / segs) * TAU;
+        const a2 = ((ia + 1) / segs) * TAU;
+        edges.push({
+          x1: r * Math.cos(a1), y1: r * Math.sin(a1), z1: z,
+          x2: r * Math.cos(a2), y2: r * Math.sin(a2), z2: z,
+          role: u > 0.88 ? 'outer' : 'guilloche'
+        });
+      }
+    }
+
+    for (let i = 0; i < 240; i++) {
+      const a = rng() * TAU;
+      const r = rOut - 0.01 + rng() * 0.015;
+      whiskers.push({
+        x: r * Math.cos(a), y: r * Math.sin(a), z: 0.048,
+        dx: Math.cos(a + (rng() - 0.5) * 0.35),
+        dy: Math.sin(a + (rng() - 0.5) * 0.35),
+        dz: 0.12 + rng() * 0.22,
+        len: 0.05 + rng() * 0.09,
+        phase: rng() * TAU,
+        goldTint: rng() < 0.28
+      });
+    }
+
+    return {
+      name: 'BasePlate',
+      wx: 0.08, wy: 0.37, wz: -0.05,
+      stipples, edges, whiskers
+    };
+  }
+
+  function buildGear(opts) {
+    const {
+      name, gearIdx, wx, wy, wz, outerR, teeth, spokes = 0,
+      hasJewel = false, toothRatio = 0.18, dir = 1, phase = 0,
+      stippleCount = 1050, whiskerCount = 340
+    } = opts;
+    const innerR = outerR * (spokes > 0 ? 0.70 : 0.58);
+    const rootR = outerR * (1 - toothRatio);
+    const thickness = 0.052;
+    const zTop = thickness * 0.5, zBot = -thickness * 0.5;
+    const jewelR = Math.min(innerR * 0.36, 0.068);
+
+    const stipples = [], edges = [], whiskers = [];
+    const topPts = [], botPts = [];
+    for (let i = 0; i < teeth; i++) {
+      const ba = (i / teeth) * TAU;
+      const step = TAU / teeth;
+      const prof = [
+        [rootR, ba + step * 0.06],
+        [outerR, ba + step * 0.22],
+        [outerR, ba + step * 0.48],
+        [rootR, ba + step * 0.64]
+      ];
+      for (const [r, a] of prof) {
+        topPts.push([r * Math.cos(a), r * Math.sin(a), zTop]);
+        botPts.push([r * Math.cos(a), r * Math.sin(a), zBot]);
+      }
+    }
+    for (let i = 0; i < topPts.length; i++) {
+      const n = (i + 1) % topPts.length;
+      edges.push({ x1: topPts[i][0], y1: topPts[i][1], z1: topPts[i][2], x2: topPts[n][0], y2: topPts[n][1], z2: topPts[n][2], role: 'outer' });
+      edges.push({ x1: botPts[i][0], y1: botPts[i][1], z1: botPts[i][2], x2: botPts[n][0], y2: botPts[n][1], z2: botPts[n][2], role: 'inner' });
+      if (i % 2 === 0) edges.push({ x1: topPts[i][0], y1: topPts[i][1], z1: topPts[i][2], x2: botPts[i][0], y2: botPts[i][1], z2: botPts[i][2], role: 'bevel' });
+    }
+    const rimSegs = Math.max(teeth * 2, 32);
+    for (let i = 0; i < rimSegs; i++) {
+      const a1 = (i / rimSegs) * TAU, a2 = ((i + 1) / rimSegs) * TAU;
+      edges.push({ x1: innerR * Math.cos(a1), y1: innerR * Math.sin(a1), z1: zTop, x2: innerR * Math.cos(a2), y2: innerR * Math.sin(a2), z2: zTop, role: 'rim' });
+    }
+    if (spokes > 0) {
+      for (let s = 0; s < spokes; s++) {
+        const a = (s / spokes) * TAU;
+        const r0 = hasJewel ? jewelR : 0.03;
+        edges.push({ x1: r0 * Math.cos(a), y1: r0 * Math.sin(a), z1: zTop + 0.002, x2: innerR * Math.cos(a), y2: innerR * Math.sin(a), z2: zTop + 0.002, role: 'spoke' });
+      }
+    }
+
+    for (let i = 0; i < stippleCount; i++) {
+      const rz = rng();
+      let x = 0, y = 0, z = zTop, u = 0.8, part = 'outer';
+      if (rz < 0.72) {
+        const a = rng() * TAU;
+        const wave = Math.pow(0.5 + 0.5 * Math.sin(a * teeth), 0.7);
+        const maxR = lerp(rootR, outerR, wave);
+        const r = lerp(innerR, maxR, rng());
+        x = r * Math.cos(a); y = r * Math.sin(a);
+        z = rng() < 0.16 ? lerp(zBot, zTop, rng()) : (rng() < 0.18 ? zBot : zTop + (rng() - 0.5) * 0.008);
+        u = clamp((r - innerR) / (outerR - innerR), 0, 1);
+        part = u > 0.42 ? 'outer' : 'inner';
+      } else if (spokes > 0) {
+        const s = Math.floor(rng() * spokes);
+        const a = (s / spokes) * TAU;
+        const t = rng();
+        const r = lerp(hasJewel ? jewelR : 0.03, innerR, t);
+        const hw = lerp(outerR * 0.055, outerR * 0.03, t);
+        const off = (rng() - 0.5) * 2 * hw;
+        const perp = a + Math.PI * 0.5;
+        x = r * Math.cos(a) + Math.cos(perp) * off;
+        y = r * Math.sin(a) + Math.sin(perp) * off;
+        z = rng() < 0.2 ? zBot : zTop;
+        u = t; part = 'spoke';
+      } else {
+        const a = rng() * TAU;
+        const r = lerp(innerR * 0.9, rootR, rng());
+        x = r * Math.cos(a); y = r * Math.sin(a);
+        z = zTop; u = 0.25; part = 'inner';
+      }
+      const isSpeckle = rng() < 0.22;
+      stipples.push({
+        x, y, z, u,
+        size: isSpeckle ? (0.95 + rng() * 1.45) : (0.95 + rng() * 1.7),
+        kind: isSpeckle ? 'speckle' : part,
+        darkIdx: Math.floor(rng() * 3),
+        glyph: GLYPHS[Math.floor(rng() * GLYPHS.length)],
+        seed: rng()
+      });
+    }
+
+    for (let i = 0; i < whiskerCount; i++) {
+      const a = rng() * TAU;
+      const wave = Math.pow(0.5 + 0.5 * Math.sin(a * teeth), 0.65);
+      const r = lerp(rootR, outerR, wave);
+      const sp = (rng() - 0.5) * 0.48;
+      whiskers.push({
+        x: r * Math.cos(a), y: r * Math.sin(a), z: zTop + (rng() - 0.5) * 0.015,
+        dx: Math.cos(a + sp), dy: Math.sin(a + sp), dz: (rng() - 0.3) * 0.3,
+        len: 0.042 + rng() * 0.082, phase: rng() * TAU, goldTint: rng() < 0.25
+      });
+    }
+
+    // Offscreen portal vector for Act II soaring entry
+    const portalAngle = (gearIdx / 6) * TAU - Math.PI / 2;
+    const voidPos = { x: Math.cos(portalAngle) * 2.25, y: Math.sin(portalAngle) * 2.0, z: -1.1 - (gearIdx % 2) * 0.45 };
+    // Sacred Ritual Mandala target (radius 0.58 around center)
+    const mandalaAngle = (gearIdx / 6) * TAU - Math.PI / 2;
+    const mandalaPos = { x: Math.cos(mandalaAngle) * 0.58, y: Math.sin(mandalaAngle) * 0.58, z: (gearIdx % 2 === 0 ? 0.04 : -0.02) };
+    // Act V Crown / Wing Halo around 2027 (never obscuring the digits)
+    const crownPositions = [
+      { x: -0.78, y:  0.40, z: -0.14 },
+      { x:  0.78, y:  0.40, z: -0.14 },
+      { x: -0.84, y: -0.16, z: -0.18 },
+      { x:  0.84, y: -0.16, z: -0.18 },
+      { x: -0.44, y: -0.58, z: -0.15 },
+      { x:  0.44, y: -0.58, z: -0.15 }
+    ];
+
+    return {
+      name, gearIdx, wx, wy, wz, outerR, innerR, teeth, spokes, hasJewel, jewelR, dir, phase,
+      stipples, edges, whiskers,
+      voidPos, mandalaPos, crownPos: crownPositions[gearIdx],
+      trail: []
+    };
+  }
+
+  function buildBalanceWheel() {
+    const outerR = 0.209, innerR = 0.184;
+    const stipples = [], edges = [], whiskers = [];
+    const segs = 68;
+    for (let i = 0; i < segs; i++) {
+      const a1 = (i / segs) * TAU, a2 = ((i + 1) / segs) * TAU;
+      edges.push({ x1: outerR * Math.cos(a1), y1: outerR * Math.sin(a1), z1: 0.012, x2: outerR * Math.cos(a2), y2: outerR * Math.sin(a2), z2: 0.012, role: 'outer' });
+      edges.push({ x1: innerR * Math.cos(a1), y1: innerR * Math.sin(a1), z1: 0.012, x2: innerR * Math.cos(a2), y2: innerR * Math.sin(a2), z2: 0.012, role: 'rim' });
+    }
+    for (let s = 0; s < 3; s++) {
+      const a = (s / 3) * TAU;
+      edges.push({ x1: 0.036 * Math.cos(a), y1: 0.036 * Math.sin(a), z1: 0.012, x2: innerR * Math.cos(a), y2: innerR * Math.sin(a), z2: 0.012, role: 'spoke' });
+    }
+    for (let i = 0; i < 420; i++) {
+      const a = rng() * TAU, r = lerp(innerR, outerR, rng());
+      stipples.push({
+        x: r * Math.cos(a), y: r * Math.sin(a), z: (rng() - 0.5) * 0.022, u: rng(),
+        size: 0.9 + rng() * 1.4, kind: rng() < 0.2 ? 'speckle' : 'outer',
+        darkIdx: Math.floor(rng() * 3), glyph: GLYPHS[Math.floor(rng() * GLYPHS.length)], seed: rng()
+      });
+    }
+    for (let i = 0; i < 160; i++) {
+      const a = rng() * TAU;
+      whiskers.push({
+        x: outerR * Math.cos(a), y: outerR * Math.sin(a), z: 0.01,
+        dx: Math.cos(a + (rng() - 0.5) * 0.35), dy: Math.sin(a + (rng() - 0.5) * 0.35), dz: (rng() - 0.5) * 0.2,
+        len: 0.038 + rng() * 0.065, phase: rng() * TAU, goldTint: rng() < 0.35
+      });
+    }
+    return {
+      name: 'BalanceWheel', isBalance: true, gearIdx: 5,
+      wx: 0.248, wy: -0.843, wz: 0.16,
+      hasJewel: true, jewelR: 0.042, outerR,
+      stipples, edges, whiskers
+    };
+  }
+
+  const basePlate = buildBasePlate();
+  const gears = [
+    buildGear({ name: 'Gear1_LowerCenter',     gearIdx: 0, wx:  0.122, wy:  0.435, wz:  0.02, outerR: 0.270, teeth: 20, spokes: 5, hasJewel: true,  dir:  1, phase: 0.15 }),
+    buildGear({ name: 'Gear2_MidFrontSmall',   gearIdx: 1, wx:  0.043, wy:  0.139, wz:  0.18, outerR: 0.191, teeth: 16, spokes: 0, hasJewel: false, dir: -1, phase: 0.05 }),
+    buildGear({ name: 'Gear3_MidBackAmber',    gearIdx: 2, wx:  0.022, wy: -0.052, wz: -0.08, outerR: 0.348, teeth: 24, spokes: 5, hasJewel: false, dir:  1, phase: 0.40 }),
+    buildGear({ name: 'Gear4_MidLeftSpoked',   gearIdx: 3, wx: -0.409, wy:  0.087, wz:  0.12, outerR: 0.326, teeth: 24, spokes: 5, hasJewel: true,  dir: -1, phase: 0.20 }),
+    buildGear({ name: 'Gear5_UpperLeftPinion', gearIdx: 4, wx: -0.487, wy: -0.270, wz:  0.04, outerR: 0.196, teeth: 16, spokes: 0, hasJewel: false, dir:  1, phase: 0.30 }),
+    buildGear({ name: 'Gear6_UpperMain',       gearIdx: 5, wx: -0.087, wy: -0.461, wz:  0.14, outerR: 0.322, teeth: 24, spokes: 5, hasJewel: true,  dir: -1, phase: 0.10 })
+  ];
+  const balanceWheel = buildBalanceWheel();
+
+  // wind_spring(t) spiral buffer
+  const SPRING_N = 420;
+  const springBuf = Array.from({ length: SPRING_N }, (_, i) => ({ x: 0, y: 0, z: 0, u: i / (SPRING_N - 1) }));
+  function updateHairspring(t) {
+    const swing = Math.sin(Math.PI * BEATS * t);
+    const aMax = 4.5 * TAU;
+    for (let i = 0; i < SPRING_N; i++) {
+      const p = springBuf[i];
+      const a = p.u * aMax;
+      const r = lerp(0.040, 0.165, p.u) * (1 + 0.10 * swing * Math.sin(Math.PI * p.u));
+      const ang = a + 0.9 * swing;
+      p.x = r * Math.cos(ang);
+      p.y = r * Math.sin(ang);
+      p.z = 0.016;
+    }
+    return swing;
+  }
+
+  // -------------------------------------------------------------------------
+  // 8. OFFSCREEN SERIF GLYPH SAMPLER & POOLED 3D PAINTERLY NUMERAL ENGINE
+  // -------------------------------------------------------------------------
+  const glyphCache = {};
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d');
+
+  function sampleGlyph(text, count, targetW = 0.86, targetH = 0.56) {
+    const key = `${text}_${count}`;
+    if (glyphCache[key]) return glyphCache[key];
+
+    const W = 520, H = 260;
+    offCanvas.width = W; offCanvas.height = H;
+    offCtx.clearRect(0, 0, W, H);
+    offCtx.fillStyle = '#ffffff';
+    offCtx.textAlign = 'center';
+    offCtx.textBaseline = 'middle';
+    const fontSize = text.length === 1 ? 210 : 152;
+    offCtx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+    offCtx.fillText(text, W / 2, H / 2);
+
+    const data = offCtx.getImageData(0, 0, W, H).data;
+    const pts = [];
+    let minX = W, maxX = 0, minY = H, maxY = 0;
+    for (let y = 2; y < H - 2; y += 2) {
+      for (let x = 2; x < W - 2; x += 2) {
+        const a = data[(y * W + x) * 4 + 3];
+        if (a > 128) {
+          // Estimate edge normal by local alpha gradient
+          const gx = data[(y * W + (x + 2)) * 4 + 3] - data[(y * W + (x - 2)) * 4 + 3];
+          const gy = data[((y + 2) * W + x) * 4 + 3] - data[((y - 2) * W + x) * 4 + 3];
+          const mag = Math.hypot(gx, gy);
+          const isEdge = mag > 100;
+          pts.push({ x, y, isEdge, nx: isEdge ? -gx / mag : 0, ny: isEdge ? -gy / mag : 0 });
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    const scale = Math.min(targetW / bw, targetH / bh);
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+
+    const r = mulberry32(text.charCodeAt(0) * 997 + text.length * 31);
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const p = pts[Math.floor(r() * pts.length)];
+      out.push({
+        x: (p.x - cx) * scale,
+        y: (p.y - cy) * scale,
+        z: (r() - 0.5) * 0.095,
+        isEdge: p.isEdge,
+        nx: p.nx, ny: p.ny
+      });
+    }
+    glyphCache[key] = out;
+    return out;
+  }
+
+  // Pooled 2,600 3D particles for Countdown & 2026 -> 2027 Finale
+  const POOL_N = 2600;
+  const pool = Array.from({ length: POOL_N }, (_, i) => ({
+    x: 0, y: 0, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    tx: 0, ty: 0, tz: 0,
+    nx: 0, ny: 0, isEdge: false,
+    size: 1.15 + rng() * 1.9,
+    isSpeckle: rng() < 0.22,
+    darkIdx: Math.floor(rng() * 3),
+    cT: rng(),
+    phase: rng() * TAU,
+    glyph: GLYPHS[Math.floor(rng() * GLYPHS.length)],
+    // Golden-angle phyllotaxis vector for the 6->7 poetic burst
+    phiAngle: i * GOLDEN_ANGLE,
+    phiRadius: Math.sqrt(i / POOL_N)
+  }));
+
+  function assignPoolTargets(text, targetW, targetH) {
+    const samples = sampleGlyph(text, POOL_N, targetW, targetH);
+    for (let i = 0; i < POOL_N; i++) {
+      const p = pool[i], s = samples[i];
+      p.tx = s.x; p.ty = s.y; p.tz = s.z;
+      p.nx = s.nx; p.ny = s.ny; p.isEdge = s.isEdge;
+    }
+    state.activeDigit = text;
+  }
+
+  // Pre-warm common glyphs so countdown & finale never hitch
+  ['5', '4', '3', '2', '1', '2026', '2027'].forEach((g) => {
+    sampleGlyph(g, POOL_N, g.length === 1 ? 0.56 : 1.04, g.length === 1 ? 0.58 : 0.44);
+  });
+
+  // -------------------------------------------------------------------------
+  // 9. PROCEDURAL PAINTERLY 6-PETAL LILY BLOSSOM (Act V framing)
+  // -------------------------------------------------------------------------
+  function drawPainterlyLily(project, cx, cy, cz, scale, rotZ, bloom, pal, timeSec) {
+    if (bloom <= 0.01) return;
+    ctx.save();
+    // 6 curved petals
+    for (let i = 0; i < 6; i++) {
+      const a = rotZ + (i / 6) * TAU;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const len = 0.26 * scale * bloom;
+      const wid = 0.085 * scale * bloom;
+      const pts = [];
+      for (let s = 0; s <= 12; s++) {
+        const u = s / 12;
+        const r = u * len;
+        const w = Math.sin(u * Math.PI) * wid;
+        const curlZ = -Math.pow(u, 2) * 0.06 * scale;
+        pts.push({
+          l: project(cx + ca * r - sa * w, cy + sa * r + ca * w, cz + curlZ),
+          r: project(cx + ca * r + sa * w, cy + sa * r - ca * w, cz + curlZ),
+          m: project(cx + ca * r, cy + sa * r, cz + curlZ + 0.012 * scale)
+        });
+      }
+      // Translucent velvet petal fill
+      ctx.beginPath();
+      ctx.moveTo(pts[0].m.sx, pts[0].m.sy);
+      for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s].l.sx, pts[s].l.sy);
+      for (let s = pts.length - 1; s >= 0; s--) ctx.lineTo(pts[s].r.sx, pts[s].r.sy);
+      ctx.closePath();
+      ctx.fillStyle = rgbStr(hexToRgb(pal.petal[1]), 0.42 * bloom);
+      ctx.fill();
+      ctx.strokeStyle = rgbStr(hexToRgb(pal.whisker), 0.48 * bloom);
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+
+      // Radiating blush whiskers along petal edges
+      ctx.strokeStyle = pal.whisker;
+      ctx.globalAlpha = 0.38 * bloom;
+      for (let s = 2; s < pts.length - 1; s += 2) {
+        const sw = Math.sin(timeSec * 1.4 + s + i) * 3;
+        ctx.beginPath();
+        ctx.moveTo(pts[s].l.sx, pts[s].l.sy);
+        ctx.lineTo(pts[s].l.sx + (pts[s].l.sx - pts[s].m.sx) * 0.45 + sw, pts[s].l.sy + (pts[s].l.sy - pts[s].m.sy) * 0.45);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pts[s].r.sx, pts[s].r.sy);
+        ctx.lineTo(pts[s].r.sx + (pts[s].r.sx - pts[s].m.sx) * 0.45 - sw, pts[s].r.sy + (pts[s].r.sy - pts[s].m.sy) * 0.45);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Delicate gold stamen + rust anther bead
+      const tip = project(cx + ca * len * 0.62, cy + sa * len * 0.62, cz + 0.04 * scale);
+      const base = project(cx, cy, cz);
+      ctx.strokeStyle = pal.gold;
+      ctx.lineWidth = 0.85;
+      ctx.globalAlpha = 0.82 * bloom;
+      ctx.beginPath();
+      ctx.moveTo(base.sx, base.sy);
+      ctx.lineTo(tip.sx, tip.sy);
+      ctx.stroke();
+      ctx.fillStyle = pal.rustHi;
+      ctx.beginPath();
+      ctx.arc(tip.sx, tip.sy, 2.4 * bloom, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // 10. INTERACTION & UI BINDINGS
+  // -------------------------------------------------------------------------
+  let dragging = false, lx = 0, ly = 0, pinchDist = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    state.targetYaw += (e.clientX - lx) * 0.0065;
+    state.targetPitch = clamp(state.targetPitch + (e.clientY - ly) * 0.0065, -1.45, 1.48);
+    lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    dragging = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointercancel', () => dragging = false);
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.targetZoom = clamp(state.targetZoom * (e.deltaY > 0 ? 0.92 : 1.08), 0.48, 2.8);
+  }, { passive: false });
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      dragging = false;
+      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchDist > 0) {
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      state.targetZoom = clamp(state.targetZoom * (d / pinchDist), 0.48, 2.8);
+      pinchDist = d;
+    }
+  }, { passive: true });
+  canvas.addEventListener('dblclick', resetCamera);
+
+  function resetCamera() {
+    if (state.phase === 'watch') {
+      state.targetYaw = WATCH_CAM.yaw;
+      state.targetPitch = WATCH_CAM.pitch;
+      state.targetRoll = WATCH_CAM.roll;
+      state.targetZoom = WATCH_CAM.zoom;
+    } else {
+      state.targetYaw = 0;
+      state.targetPitch = 0.06;
+      state.targetRoll = 0;
+      state.targetZoom = 1.0;
+    }
+  }
+
+  // Trigger / Replay the 2027 Flower Ritual
+  function startRitual() {
+    audio.init();
+    audio.playBloomDrone();
+    state.phase = 'ritual';
+    state.ritualTime = 0;
+    state.playing = true;
+    state.lockedFlags.fill(false);
+    state.lastCountdownNum = 0;
+    state.finaleChordPlayed = false;
+    state.transition2026Played = false;
+    state.lastBurstBeat = -1;
+    gears.forEach((g) => (g.trail.length = 0));
+    spawnShockwave(0.248, -0.843, 0.16, 1.85, PRESETS[state.presetKey].accent, 1.35, true);
+    document.getElementById('dockWrap').classList.add('ritual-dim');
+    document.getElementById('btnWatchReturn').classList.add('show');
+    document.getElementById('flowerTooltip').textContent = 'Replay Ritual';
+    updatePlayIcon();
+    updateCodeView();
+  }
+
+  function returnToWatch() {
+    state.phase = 'watch';
+    state.ritualTime = 0;
+    state.targetYaw = WATCH_CAM.yaw;
+    state.targetPitch = WATCH_CAM.pitch;
+    state.targetRoll = WATCH_CAM.roll;
+    state.targetZoom = WATCH_CAM.zoom;
+    document.getElementById('dockWrap').classList.remove('ritual-dim');
+    document.getElementById('btnWatchReturn').classList.remove('show');
+    document.getElementById('progressRingFill').style.strokeDashoffset = '213.628';
+    document.getElementById('flowerTooltip').textContent = '2027 Ritual';
+    updateCodeView();
+  }
+
+  const iconPlay = document.getElementById('iconPlay');
+  function updatePlayIcon() {
+    iconPlay.innerHTML = state.playing
+      ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'
+      : '<polygon points="7 5 19 12 7 19 7 5"/>';
+  }
+  function togglePlay() {
+    state.playing = !state.playing;
+    updatePlayIcon();
+  }
+
+  const iconSound = document.getElementById('iconSound');
+  const btnSoundDrawer = document.getElementById('btnSoundDrawer');
+  function toggleSound() {
+    audio.init();
+    audio.setEnabled(!audio.enabled);
+    btnSoundDrawer.textContent = audio.enabled ? 'Sound: On' : 'Sound: Off';
+    btnSoundDrawer.classList.toggle('active', audio.enabled);
+    iconSound.innerHTML = audio.enabled
+      ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.22"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
+      : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.22"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+  }
+
+  document.getElementById('btnPlay').addEventListener('click', togglePlay);
+  document.getElementById('btnReset').addEventListener('click', resetCamera);
+  document.getElementById('btnSound').addEventListener('click', toggleSound);
+  btnSoundDrawer.addEventListener('click', toggleSound);
+  document.getElementById('btnFlower').addEventListener('click', startRitual);
+  document.getElementById('btnWatchReturn').addEventListener('click', returnToWatch);
+
+  const studioDrawer = document.getElementById('studioDrawer');
+  const codeDrawer = document.getElementById('codeDrawer');
+  const btnStudio = document.getElementById('btnStudio');
+  const btnCode = document.getElementById('btnCode');
+
+  btnStudio.addEventListener('click', () => {
+    const open = studioDrawer.classList.toggle('open');
+    btnStudio.classList.toggle('active', open);
+    if (open) { codeDrawer.classList.remove('open'); btnCode.classList.remove('active'); }
+  });
+  btnCode.addEventListener('click', () => {
+    const open = codeDrawer.classList.toggle('open');
+    btnCode.classList.toggle('active', open);
+    if (open) { studioDrawer.classList.remove('open'); btnStudio.classList.remove('active'); }
+  });
+
+  document.getElementById('btnCleanView').addEventListener('click', () => {
+    document.body.classList.toggle('clean-view');
+  });
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.presetKey = btn.dataset.preset;
+      const pal = PRESETS[state.presetKey];
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+      document.getElementById('presetLabel').textContent = pal.name;
+      syncFlowerColors(pal);
+      rebuildGlowSprites(pal);
+    });
+  });
+
+  const modeLabels = { 'point-lines': 'Point Lines', points: 'Points', wireframe: 'Wireframe', glyphs: 'Glyphs' };
+  function setMode(m) {
+    state.mode = m;
+    document.getElementById('modeLabel').textContent = modeLabels[m];
+    document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
+  }
+  document.querySelectorAll('[data-mode]').forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+
+  function bindRange(id, valId, key, fmt) {
+    const el = document.getElementById(id), out = document.getElementById(valId);
+    el.addEventListener('input', () => {
+      state[key] = parseFloat(el.value);
+      out.textContent = fmt(state[key]);
+    });
+  }
+  bindRange('slWhiskers', 'valWhiskers', 'whiskers', (v) => v.toFixed(2));
+  bindRange('slStipple', 'valStipple', 'stipple', (v) => v.toFixed(2));
+  bindRange('slStreaks', 'valStreaks', 'streaks', (v) => v.toFixed(2));
+  bindRange('slGlow', 'valGlow', 'glow', (v) => v.toFixed(2));
+  bindRange('slSpeed', 'valSpeed', 'speed', (v) => v.toFixed(2) + '×');
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'r' || e.key === 'R') resetCamera();
+    else if (e.key === 't' || e.key === 'T') startRitual();
+    else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean-view');
+    else if (e.key === 'm' || e.key === 'M') toggleSound();
+    else if (e.key === '1') setMode('point-lines');
+    else if (e.key === '2') setMode('points');
+    else if (e.key === '3') setMode('wireframe');
+    else if (e.key === '4') setMode('glyphs');
+  });
+
+  // Live Code Inspector Switcher
+  function updateCodeView() {
+    const titleEl = document.getElementById('codeTitle');
+    const bodyEl = document.getElementById('codeBody');
+    const badgeEl = document.getElementById('codeBadge');
+    if (state.phase === 'watch') {
+      titleEl.textContent = 'episodes/watch.py > wind_spring(t)';
+      badgeEl.textContent = 'WATCH';
+      bodyEl.innerHTML = [
+        `<div class="code-line"><span class="ln">79</span><span class="kw">def</span> <span class="fn">wind_spring</span>(t):</div>`,
+        `<div class="code-line"><span class="ln">81</span>  a = np.linspace(<span class="num">0</span>, <span class="num">4.5</span> * TAU, <span class="num">420</span>)</div>`,
+        `<div class="code-line active-line"><span class="ln">82</span>  swing = np.sin(np.pi * BEATS * t)</div>`,
+        `<div class="code-line"><span class="ln">83</span>  r = lerp(<span class="num">0.040</span>, <span class="num">0.165</span>, a / a[-<span class="num">1</span>])</div>`,
+        `<div class="code-line"><span class="ln">84</span>  r = r * (<span class="num">1</span> + <span class="num">0.10</span> * swing * np.sin(np.pi * u))</div>`,
+        `<div class="code-line"><span class="ln">85</span>  <span class="kw">return</span> tube(polar(r, a + <span class="num">0.9</span> * swing, <span class="num">0</span>))</div>`
+      ].join('');
+    } else {
+      titleEl.textContent = 'episodes/ritual.py > ritual_2027(t)';
+      badgeEl.textContent = state.phase === 'finale' ? '2027' : 'RITUAL';
+      bodyEl.innerHTML = [
+        `<div class="code-line"><span class="ln">01</span><span class="kw">def</span> <span class="fn">ritual_2027</span>(t): <span class="cm"># 6-Act Sacred Mandala</span></div>`,
+        `<div class="code-line"><span class="ln">02</span>  ring = polar(R=<span class="num">0.58</span>, theta=k * <span class="num">60°</span>)</div>`,
+        `<div class="code-line active-line"><span class="ln">03</span>  sweep = ((t - <span class="num">6.6</span>) / <span class="num">5.0</span>) * TAU  <span class="cm"># clockwise</span></div>`,
+        `<div class="code-line"><span class="ln">04</span>  phi = i * <span class="num">137.508°</span>  <span class="cm"># phyllotaxis burst</span></div>`,
+        `<div class="code-line"><span class="ln">05</span>  spring_damp(pool, <span class="num">"2026"</span> -&gt; <span class="num">"2027"</span>)</div>`
+      ].join('');
+    }
+  }
+  updateCodeView();
+
+  // -------------------------------------------------------------------------
+  // 11. MAIN 60FPS RENDER LOOP
+  // -------------------------------------------------------------------------
+  let lastNow = performance.now();
+  let fpsSmooth = 60;
+  let frameCount = 0;
+
+  function render(now) {
+    const dt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    if (dt > 0) fpsSmooth = fpsSmooth * 0.92 + (1 / dt) * 0.08;
+
+    const timeSec = now * 0.001;
+    if (state.playing) {
+      state.frame = (state.frame + dt * 28 * state.speed) % CYCLE_FRAMES;
+      if (state.phase === 'ritual') {
+        state.ritualTime += dt * state.speed;
+        if (state.ritualTime >= RITUAL_DURATION) {
+          state.phase = 'finale';
+          state.ritualTime = RITUAL_DURATION;
+          document.getElementById('dockWrap').classList.remove('ritual-dim');
+          updateCodeView();
+        }
+      } else if (state.phase === 'finale') {
+        state.ritualTime += dt * state.speed;
+      }
+    }
+
+    const rt = state.ritualTime;
+    const pal = PRESETS[state.presetKey];
+
+    // Smooth camera choreography in Acts I–IV, unlock user orbit in Act V & Watch
+    if (state.phase === 'ritual') {
+      const heroBlend = smoothstep(0.0, 1.4, rt);
+      state.targetYaw = lerp(state.targetYaw, Math.sin(timeSec * 0.35) * 0.04, heroBlend * 0.08);
+      state.targetPitch = lerp(state.targetPitch, 0.06 + Math.cos(timeSec * 0.28) * 0.02, heroBlend * 0.08);
+      state.targetRoll = lerp(state.targetRoll, 0, heroBlend * 0.1);
+      state.targetZoom = lerp(state.targetZoom, width < height ? 0.88 : 1.0, heroBlend * 0.06);
+    }
+
+    state.yaw += (state.targetYaw - state.yaw) * 0.10;
+    state.pitch += (state.targetPitch - state.pitch) * 0.10;
+    state.roll += (state.targetRoll - state.roll) * 0.10;
+    state.zoom += (state.targetZoom - state.zoom) * 0.11;
+
+    // Progress ring clockwise around flower button
+    if (state.phase === 'ritual') {
+      const frac = clamp(rt / RITUAL_DURATION, 0, 1);
+      document.getElementById('progressRingFill').style.strokeDashoffset = (213.628 * (1 - frac)).toFixed(2);
+    } else if (state.phase === 'finale') {
+      document.getElementById('progressRingFill').style.strokeDashoffset = '0';
+    }
+
+    const tNorm = state.frame / CYCLE_FRAMES;
+    const swing = updateHairspring(tNorm);
+
+    // Pure black background
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+
+    const S = Math.min(width * 0.46, height * 0.42);
+    const focal = S * 2.55 * state.zoom;
+    const camDist = 3.25;
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+
+    const cyaw = Math.cos(state.yaw), syaw = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const cr = Math.cos(state.roll), sr = Math.sin(state.roll);
+
+    function project(x, y, z) {
+      const x1 = x * cyaw - y * syaw;
+      const y1 = x * syaw + y * cyaw;
+      const y2 = y1 * cp - z * sp;
+      const z2 = y1 * sp + z * cp;
+      const x3 = x1 * cr - y2 * sr;
+      const y3 = x1 * sr + y2 * cr;
+      const depth = Math.max(camDist - z2, 0.35);
+      const scale = focal / depth;
+      return { sx: cx + x3 * scale, sy: cy + y3 * scale, z: z2, scale };
+    }
+
+    // -----------------------------------------------------------------------
+    // LAYER 1: 220 HORIZONTAL SILVER-ASH DRY-BRUSH MOTION STREAKS
+    // -----------------------------------------------------------------------
+    if (state.streaks > 0.02) {
+      const boost = state.phase === 'ritual' && rt < 2.5 ? 1.65 : 1.0;
+      const fw = Math.min(width, height) * 1.15 * state.zoom;
+      const fh = Math.min(width, height) * 0.85 * state.zoom;
+      for (let i = 0; i < STREAK_COUNT; i++) {
+        const s = streaks[i];
+        const drift = Math.sin(timeSec * s.speed * boost + s.phase) * 32;
+        const pxShift = -state.yaw * 52 * s.parallax;
+        const y = cy + s.yNorm * fh * 0.5;
+        const xMid = cx + s.xCenter * fw + drift + pxShift;
+        const hLen = s.len * fw * 0.5;
+        const x1 = xMid - hLen, x2 = xMid + hLen;
+        const g = ctx.createLinearGradient(x1, y, x2, y);
+        const col = pal.streak[s.cIdx];
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.2, col);
+        g.addColorStop(0.8, col);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = clamp(s.alpha * state.streaks * boost, 0, 0.45);
+        ctx.strokeStyle = g;
+        ctx.lineWidth = s.thick;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // -----------------------------------------------------------------------
+    // LAYER 2: BOTANICAL EMERALD STEMS (behind lower movement)
+    // -----------------------------------------------------------------------
+    const stemAlpha = state.phase === 'watch' ? 0.65 : (state.phase === 'ritual' ? smoothstep(3.2, 6.2, rt) * 0.55 : 0.65);
+    if (stemAlpha > 0.02) {
+      ctx.lineCap = 'round';
+      for (let i = 0; i < watchStems.length; i++) {
+        const st = watchStems[i];
+        const sway = Math.sin(timeSec * 0.85 + st.phase) * 0.03;
+        const p0 = project(st.x0, st.y0, st.z0);
+        const pc = project(st.cx + sway, st.cy, st.cz);
+        const p1 = project(st.x1 + sway * 1.4, st.y1, st.z1);
+        const g = ctx.createLinearGradient(p0.sx, p0.sy, p1.sx, p1.sy);
+        g.addColorStop(0, pal.stem[0]);
+        g.addColorStop(1, pal.stem[1]);
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 2.0 * state.zoom;
+        ctx.globalAlpha = stemAlpha;
+        ctx.beginPath();
+        ctx.moveTo(p0.sx, p0.sy);
+        ctx.quadraticCurveTo(pc.sx, pc.sy, p1.sx, p1.sy);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.rustHi;
+        ctx.beginPath();
+        ctx.arc(p1.sx, p1.sy, 2.8 * state.zoom, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // -----------------------------------------------------------------------
+    // COMPUTE ASSEMBLY POSITIONS FOR CURRENT ACT
+    // -----------------------------------------------------------------------
+    let basePos = { x: basePlate.wx, y: basePlate.wy, z: basePlate.wz, tiltX: 0, scale: 1 };
+    let balPos = { x: balanceWheel.wx, y: balanceWheel.wy, z: balanceWheel.wz, scale: 1 };
+    let gearPositions = [];
+    let countdownSweepAngle = 0;
+
+    if (state.phase === 'watch') {
+      gears.forEach((g) => gearPositions.push({ x: g.wx, y: g.wy, z: g.wz, scale: 1 }));
+    } else {
+      // ACT I (0..2.2s): Unbinding & lift into void
+      // ACT II (2.2..6.6s): Gears soar in sequentially to sacred mandala
+      // ACT III (6.6..11.6s): Clockwise countdown inside mandala
+      // ACT IV (11.6..13.8s): Midnight Crossing 2026 -> 2027
+      // ACT V (13.8s+): 2027 living finale
+      const tUnbind = easeInOutCubic(rt / 2.0);
+      const tBaseMandala = easeInOutCubic((rt - 2.0) / 2.2);
+      const tFinale = easeInOutCubic((rt - 11.9) / 1.9);
+
+      if (rt < 11.9) {
+        basePos.x = lerp(basePlate.wx, 0, tBaseMandala);
+        basePos.y = lerp(basePlate.wy, 0, tBaseMandala);
+        basePos.z = lerp(basePlate.wz, -0.22, tBaseMandala);
+        basePos.scale = lerp(1.0, 1.12, tBaseMandala);
+        basePos.tiltX = 0;
+      } else {
+        // Tilt base plate beneath 2027 like a floating astrolabe pedestal
+        basePos.x = 0;
+        basePos.y = lerp(0, 0.56, tFinale);
+        basePos.z = lerp(-0.22, -0.05, tFinale);
+        basePos.scale = lerp(1.12, 0.98, tFinale);
+        basePos.tiltX = lerp(0, 1.28, tFinale);
+      }
+
+      if (rt < 11.9) {
+        const tBalIn = easeInOutCubic((rt - 2.2) / 2.0);
+        balPos.x = lerp(balanceWheel.wx, 0, tBalIn);
+        balPos.y = lerp(balanceWheel.wy, 0, tBalIn);
+        balPos.z = lerp(balanceWheel.wz, 0.02, tBalIn);
+        balPos.scale = lerp(1.0, 0.72, tBalIn);
+      } else {
+        balPos.x = 0;
+        balPos.y = lerp(0, -0.45, tFinale);
+        balPos.z = lerp(0.02, -0.04, tFinale);
+        balPos.scale = lerp(0.72, 0.85, tFinale);
+      }
+
+      gears.forEach((g, idx) => {
+        if (rt < 2.2) {
+          // Unbinding drift outward
+          gearPositions.push({
+            x: lerp(g.wx, g.voidPos.x * 0.68, tUnbind),
+            y: lerp(g.wy, g.voidPos.y * 0.68, tUnbind),
+            z: lerp(g.wz, g.voidPos.z * 0.65, tUnbind),
+            scale: lerp(1, 0.82, tUnbind)
+          });
+        } else if (rt < 6.6) {
+          // Staggered cubic Bézier spiral soaring entry (~0.55s apart)
+          const start = 2.2 + idx * 0.52;
+          const u = clamp((rt - start) / 1.35, 0, 1);
+          const e = easeOutBack(u);
+          const p0x = g.voidPos.x * 0.68, p0y = g.voidPos.y * 0.68, p0z = g.voidPos.z * 0.65;
+          const ctrlAng = Math.atan2(g.mandalaPos.y, g.mandalaPos.x) + 1.25;
+          const pcx = Math.cos(ctrlAng) * 1.15, pcy = Math.sin(ctrlAng) * 1.15, pcz = 0.45;
+          const m = 1 - clamp(u, 0, 1);
+          const x = m * m * p0x + 2 * m * clamp(u, 0, 1) * pcx + clamp(u, 0, 1) * clamp(u, 0, 1) * g.mandalaPos.x;
+          const y = m * m * p0y + 2 * m * clamp(u, 0, 1) * pcy + clamp(u, 0, 1) * clamp(u, 0, 1) * g.mandalaPos.y;
+          const z = m * m * p0z + 2 * m * clamp(u, 0, 1) * pcz + clamp(u, 0, 1) * clamp(u, 0, 1) * g.mandalaPos.z;
+          gearPositions.push({ x, y, z, scale: lerp(0.82, 0.78, e) });
+
+          if (u > 0.2 && u < 0.98) {
+            g.trail.push({ x, y, z });
+            if (g.trail.length > 18) g.trail.shift();
+          }
+          if (u >= 1 && !state.lockedFlags[idx]) {
+            state.lockedFlags[idx] = true;
+            audio.playDetent(idx);
+            spawnShockwave(g.mandalaPos.x, g.mandalaPos.y, g.mandalaPos.z, 0.36, pal.gold, 0.65, false);
+          }
+        } else if (rt < 11.9) {
+          g.trail.length = 0;
+          gearPositions.push({ x: g.mandalaPos.x, y: g.mandalaPos.y, z: g.mandalaPos.z, scale: 0.78 });
+        } else {
+          gearPositions.push({
+            x: lerp(g.mandalaPos.x, g.crownPos.x, tFinale),
+            y: lerp(g.mandalaPos.y, g.crownPos.y, tFinale),
+            z: lerp(g.mandalaPos.z, g.crownPos.z, tFinale),
+            scale: lerp(0.78, 0.72, tFinale)
+          });
+        }
+      });
+    }
+
+    // Helper to render one assembly (Base, Gear, or Balance Wheel)
+    let totalGlyphs = 0;
+
+    function drawAssembly(asm, pos, rot, gPal, isBase = false) {
+      const rc = Math.cos(rot), rs = Math.sin(rot);
+      const sc = pos.scale || 1;
+      const tiltC = Math.cos(pos.tiltX || 0), tiltS = Math.sin(pos.tiltX || 0);
+
+      function xf(x, y, z) {
+        let rx = (x * rc - y * rs) * sc;
+        let ry = (x * rs + y * rc) * sc;
+        let rz = z * sc;
+        if (pos.tiltX) {
+          const ty = ry * tiltC - rz * tiltS;
+          const tz = ry * tiltS + rz * tiltC;
+          ry = ty; rz = tz;
+        }
+        return project(rx + pos.x, ry + pos.y, rz + pos.z);
+      }
+
+      // Comet ribbon trail during Act II soaring
+      if (asm.trail && asm.trail.length > 1) {
+        for (let i = 1; i < asm.trail.length; i++) {
+          const p1 = project(asm.trail[i - 1].x, asm.trail[i - 1].y, asm.trail[i - 1].z);
+          const p2 = project(asm.trail[i].x, asm.trail[i].y, asm.trail[i].z);
+          const frac = i / asm.trail.length;
+          ctx.strokeStyle = i % 2 === 0 ? pal.gold : pal.accent;
+          ctx.globalAlpha = frac * 0.65;
+          ctx.lineWidth = frac * 3.2;
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Radiating silk whiskers
+      if (state.whiskers > 0.02 && state.mode !== 'wireframe') {
+        ctx.lineWidth = 0.72;
+        for (let i = 0; i < asm.whiskers.length; i++) {
+          const w = asm.whiskers[i];
+          const L = w.len * state.whiskers;
+          const sway = Math.sin(timeSec * 1.45 + w.phase) * 0.022;
+          const p0 = xf(w.x, w.y, w.z);
+          const p1 = xf(w.x + w.dx * L + sway, w.y + w.dy * L, w.z + w.dz * L);
+          ctx.strokeStyle = w.goldTint ? pal.gold : pal.whisker;
+          ctx.globalAlpha = 0.40 * clamp(state.whiskers, 0, 1.2);
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.lineTo(p1.sx, p1.sy);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Stipple dots / Glyphs
+      if (state.mode !== 'wireframe') {
+        const skip = state.stipple < 0.9 ? Math.max(1, Math.round(1 / state.stipple)) : 1;
+        const sizeBoost = clamp(state.stipple, 0.55, 1.45) * (state.mode === 'points' ? 1.24 : 1.0);
+        if (state.mode === 'glyphs') ctx.font = '8px ui-monospace, monospace';
+
+        for (let i = 0; i < asm.stipples.length; i += skip) {
+          const d = asm.stipples[i];
+          const p = xf(d.x, d.y, d.z);
+          if (d.kind === 'speckle') {
+            ctx.fillStyle = pal.speckle[d.darkIdx];
+            ctx.globalAlpha = 0.90;
+          } else if (isBase) {
+            if (d.kind === 'patina') {
+              ctx.fillStyle = pal.base.patina;
+              ctx.globalAlpha = 0.72;
+            } else {
+              const rgb = d.u > 0.72
+                ? mixHex(pal.base.glow, pal.base.outer, (d.u - 0.72) / 0.28)
+                : mixHex(pal.base.inner, pal.base.mid, d.u / 0.72);
+              ctx.fillStyle = rgbStr(rgb);
+              ctx.globalAlpha = 0.52 + 0.42 * d.u;
+            }
+          } else {
+            const rgb = d.kind === 'spoke'
+              ? mixHex(gPal.spoke, gPal.rim, d.seed * 0.45)
+              : d.kind === 'inner'
+                ? mixHex(gPal.inner, gPal.innerHi, d.seed)
+                : mixHex(gPal.outer, gPal.outerHi, d.u * 0.65 + d.seed * 0.35);
+            ctx.fillStyle = rgbStr(rgb);
+            ctx.globalAlpha = 0.84;
+          }
+
+          if (state.mode === 'glyphs') {
+            ctx.fillText(d.glyph, p.sx, p.sy);
+          } else {
+            const s = d.size * sizeBoost * (0.72 + 0.28 * (p.scale / (S * 0.9)));
+            ctx.fillRect(p.sx - s * 0.5, p.sy - s * 0.5, s, s);
+          }
+          totalGlyphs++;
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Structural Point-Lines
+      if (state.mode !== 'points' && state.mode !== 'glyphs') {
+        ctx.lineWidth = state.mode === 'wireframe' ? 0.95 : 0.68;
+        const alpha = state.mode === 'wireframe' ? 0.85 : 0.44;
+        for (let i = 0; i < asm.edges.length; i++) {
+          const e = asm.edges[i];
+          const p1 = xf(e.x1, e.y1, e.z1);
+          const p2 = xf(e.x2, e.y2, e.z2);
+          ctx.strokeStyle = isBase
+            ? (e.role === 'outer' ? pal.base.outer : pal.base.mid)
+            : (e.role === 'rim' || e.role === 'spoke' ? gPal.rim : gPal.outerHi);
+          ctx.globalAlpha = alpha * (e.role === 'bevel' ? 0.55 : 1.0);
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Glowing Jewel Bearing Hub using pre-rendered offscreen sprite
+      if (asm.hasJewel) {
+        const pc = xf(0, 0, 0.032);
+        const jr = asm.jewelR * pc.scale * 0.9 * sc;
+        if (state.glow > 0.05) {
+          ctx.globalCompositeOperation = 'lighter';
+          const gr = jr * (3.8 + state.glow * 1.4);
+          ctx.globalAlpha = 0.52 * clamp(state.glow, 0, 1.3);
+          ctx.drawImage(glowSprites.accent, pc.sx - gr * 0.5, pc.sy - gr * 0.5, gr, gr);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = pal.jewelRim;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(pc.sx, pc.sy, jr * 0.66, 0, TAU); ctx.stroke();
+        ctx.fillStyle = pal.jewel;
+        ctx.beginPath(); ctx.arc(pc.sx, pc.sy, jr * 0.42, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff6f9';
+        ctx.beginPath(); ctx.arc(pc.sx - jr * 0.14, pc.sy - jr * 0.14, Math.max(1.2, jr * 0.14), 0, TAU); ctx.fill();
+      }
+    }
+
+    // Draw Base Plate
+    const baseRot = tNorm * TAU * 0.08 * (state.phase === 'watch' ? 0.15 : 1);
+    drawAssembly(basePlate, basePos, baseRot, null, true);
+
+    // Draw Ritual Sacred Geometry & Astronomical Astrolabe Face (Acts II–III)
+    if (state.phase === 'ritual' && rt >= 2.2 && rt < 12.6) {
+      const astAlpha = smoothstep(2.4, 4.8, rt) * (1 - smoothstep(11.6, 12.5, rt));
+      if (astAlpha > 0.01) {
+        const ringR = 0.58;
+        // Hexagram silk chords connecting gears
+        ctx.strokeStyle = pal.gold;
+        ctx.lineWidth = 0.85;
+        ctx.globalAlpha = 0.34 * astAlpha;
+        for (let i = 0; i < 6; i++) {
+          const a1 = (i / 6) * TAU - Math.PI / 2;
+          const a2 = (((i + 2) % 6) / 6) * TAU - Math.PI / 2;
+          const p1 = project(Math.cos(a1) * ringR, Math.sin(a1) * ringR, -0.04);
+          const p2 = project(Math.cos(a2) * ringR, Math.sin(a2) * ringR, -0.04);
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+        }
+        // 12 hour jewels & 60 vernier ticks
+        const cProg = rt >= 6.6 && rt <= 11.6 ? clamp((rt - 6.6) / 5.0, 0, 1) : (rt > 11.6 ? 1 : 0);
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * TAU - Math.PI / 2;
+          const isHour = i % 5 === 0;
+          const lit = cProg >= i / 60;
+          const p1 = project(Math.cos(a) * (isHour ? 0.72 : 0.76), Math.sin(a) * (isHour ? 0.72 : 0.76), -0.02);
+          const p2 = project(Math.cos(a) * 0.81, Math.sin(a) * 0.81, -0.02);
+          ctx.strokeStyle = lit ? pal.gold : pal.whiskerDim;
+          ctx.globalAlpha = (lit ? 0.92 : 0.36) * astAlpha;
+          ctx.lineWidth = isHour ? 2.0 : 0.9;
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+          if (isHour && lit) {
+            ctx.fillStyle = pal.accent;
+            ctx.beginPath(); ctx.arc(p1.sx, p1.sy, 3.0, 0, TAU); ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // ACT III: Grand Clockwise Golden Progress Arc & Filigree Sweeping Clock Hand
+        if (rt >= 6.6 && rt <= 11.8) {
+          countdownSweepAngle = cProg * TAU;
+          const pc = project(0, 0, 0.05);
+          const arcR = 0.70 * pc.scale;
+          ctx.strokeStyle = pal.gold;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = 0.92 * astAlpha;
+          ctx.beginPath();
+          ctx.arc(pc.sx, pc.sy, arcR, -Math.PI / 2, -Math.PI / 2 + countdownSweepAngle);
+          ctx.stroke();
+
+          // Slender filigree hand sweeping 360° per countdown second
+          const secFrac = ((rt - 6.6) % 1.0);
+          const handAng = secFrac * TAU - Math.PI / 2;
+          const tip = project(Math.cos(handAng) * 0.66, Math.sin(handAng) * 0.66, 0.06);
+          const tail = project(-Math.cos(handAng) * 0.14, -Math.sin(handAng) * 0.14, 0.06);
+          ctx.strokeStyle = pal.whisker;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(tail.sx, tail.sy); ctx.lineTo(tip.sx, tip.sy); ctx.stroke();
+          ctx.fillStyle = pal.gold;
+          ctx.beginPath(); ctx.arc(tip.sx, tip.sy, 3.4, 0, TAU); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // Draw 6 Depth-Sorted Interlocking Gears
+    const omegaRef = tNorm * TAU;
+    const gOrder = gears.map((g, i) => ({ g, pos: gearPositions[i], z: project(gearPositions[i].x, gearPositions[i].y, gearPositions[i].z).z }));
+    gOrder.sort((a, b) => a.z - b.z);
+    for (const item of gOrder) {
+      const g = item.g;
+      const rot = g.phase + g.dir * omegaRef * (24 / g.teeth);
+      drawAssembly(g, item.pos, rot, pal.gears[g.gearIdx], false);
+    }
+
+    // Draw Balance Wheel & Breathing Hairspring
+    drawAssembly(balanceWheel, balPos, 0.9 * swing, pal.gears[5], false);
+    ctx.lineWidth = 1.55;
+    for (let i = 1; i < SPRING_N; i++) {
+      const a = springBuf[i - 1], b = springBuf[i];
+      const p1 = project(a.x * balPos.scale + balPos.x, a.y * balPos.scale + balPos.y, a.z * balPos.scale + balPos.z);
+      const p2 = project(b.x * balPos.scale + balPos.x, b.y * balPos.scale + balPos.y, b.z * balPos.scale + balPos.z);
+      const rgb = b.u < 0.5 ? mixHex(pal.spring[0], pal.spring[1], b.u * 2) : mixHex(pal.spring[1], pal.spring[2], (b.u - 0.5) * 2);
+      ctx.strokeStyle = rgbStr(rgb, 0.88);
+      ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+    }
+
+    // -----------------------------------------------------------------------
+    // LAYER 3: PAINTERLY NUMERAL ENGINE (Acts I, III, IV, V)
+    // -----------------------------------------------------------------------
+    if (state.phase !== 'watch') {
+      let desiredText = '';
+      let numAlpha = 0;
+      let springK = 0.14;
+      let burstActive = false;
+
+      if (rt >= 0.4 && rt < 2.1) {
+        desiredText = '2026';
+        numAlpha = smoothstep(0.4, 0.95, rt) * (1 - smoothstep(1.55, 2.1, rt)) * 0.42;
+      } else if (rt >= 6.6 && rt < 11.6) {
+        const beatIdx = Math.floor(rt - 6.6); // 0..4
+        const digit = 5 - beatIdx;
+        desiredText = String(digit);
+        numAlpha = 1.0;
+        if (digit !== state.lastCountdownNum) {
+          state.lastCountdownNum = digit;
+          audio.playCountdownBeat(digit);
+          spawnShockwave(0, 0, 0.05, 0.72, pal.gold, 0.75, false);
+        }
+      } else if (rt >= 11.6 && rt < 12.25) {
+        desiredText = '2026';
+        numAlpha = 1.0;
+        if (!state.transition2026Played) {
+          state.transition2026Played = true;
+          spawnShockwave(0, 0, 0.06, 1.45, pal.petal[3], 1.15, true);
+        }
+      } else if (rt >= 12.25) {
+        desiredText = '2027';
+        numAlpha = 1.0;
+        springK = rt < 13.0 ? 0.08 : 0.16;
+        burstActive = rt >= 12.25 && rt < 12.75;
+        if (!state.finaleChordPlayed) {
+          state.finaleChordPlayed = true;
+          audio.playFinaleChord();
+          spawnShockwave(0, 0, 0.08, 1.9, pal.gold, 1.6, true);
+        }
+      }
+
+      if (desiredText && desiredText !== state.activeDigit) {
+        const isSingle = desiredText.length === 1;
+        assignPoolTargets(desiredText, isSingle ? 0.56 : (width < height ? 0.98 : 1.14), isSingle ? 0.58 : 0.46);
+      }
+
+      if (numAlpha > 0.02) {
+        for (let i = 0; i < POOL_N; i++) {
+          const p = pool[i];
+          if (burstActive && p.tx > 0.12) {
+            // Poetic phyllotaxis golden-angle burst specifically for the "6" -> "7" transition
+            const bp = (rt - 12.25) / 0.5;
+            const rBurst = Math.sin(bp * Math.PI) * 0.62 * p.phiRadius;
+            p.x += (Math.cos(p.phiAngle + bp * 3.5) * rBurst + p.tx - p.x) * 0.18;
+            p.y += (Math.sin(p.phiAngle + bp * 3.5) * rBurst + p.ty - p.y) * 0.18;
+            p.z += (p.tz - p.z) * 0.18;
+          } else {
+            p.x += (p.tx - p.x) * springK;
+            p.y += (p.ty - p.y) * springK;
+            p.z += (p.tz - p.z) * springK;
+          }
+
+          const pr = project(p.x, p.y, p.z + 0.06);
+          if (p.isSpeckle) {
+            ctx.fillStyle = pal.speckle[p.darkIdx];
+            ctx.globalAlpha = 0.88 * numAlpha;
+          } else {
+            const rgb = p.cT < 0.45
+              ? mixHex(pal.numeral[1], pal.numeral[2], p.cT / 0.45)
+              : mixHex(pal.numeral[2], pal.numeral[3], (p.cT - 0.45) / 0.55);
+            ctx.fillStyle = rgbStr(rgb);
+            ctx.globalAlpha = 0.88 * numAlpha;
+          }
+
+          if (state.mode === 'glyphs') {
+            ctx.font = '9px ui-monospace, monospace';
+            ctx.fillText(p.glyph, pr.sx, pr.sy);
+          } else {
+            const sz = p.size * (0.85 + 0.25 * Math.sin(timeSec * 2 + p.phase));
+            ctx.fillRect(pr.sx - sz * 0.5, pr.sy - sz * 0.5, sz, sz);
+          }
+
+          // Radiating blush-white silk edge whiskers on numeral contours
+          if (p.isEdge && state.whiskers > 0.05 && i % 3 === 0) {
+            const wLen = 0.036 * state.whiskers;
+            const sw = Math.sin(timeSec * 1.6 + p.phase) * 0.012;
+            const pe = project(p.x + p.nx * wLen + sw, p.y + p.ny * wLen, p.z + 0.07);
+            ctx.strokeStyle = pal.whisker;
+            ctx.globalAlpha = 0.42 * numAlpha * clamp(state.whiskers, 0, 1.2);
+            ctx.lineWidth = 0.7;
+            ctx.beginPath(); ctx.moveTo(pr.sx, pr.sy); ctx.lineTo(pe.sx, pe.sy); ctx.stroke();
+          }
+          totalGlyphs++;
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Act V Framing: Blooming Painterly Lily Blossoms & Poetic Micro-Caption
+      if (rt >= 12.6) {
+        const bloom = smoothstep(12.6, 14.1, rt);
+        drawPainterlyLily(project, -0.78, 0.48, 0.06, 1.08, -0.4 + Math.sin(timeSec * 0.4) * 0.05, bloom, pal, timeSec);
+        drawPainterlyLily(project,  0.78, -0.42, 0.04, 0.92,  0.6 - Math.cos(timeSec * 0.4) * 0.05, bloom, pal, timeSec);
+
+        // Ultra-refined, tiny letter-spaced poetry captions
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = rgbStr(hexToRgb(pal.whisker), 0.72 * bloom);
+        ctx.font = `400 ${Math.max(9.5, Math.round(S * 0.036))}px Georgia, "Times New Roman", serif`;
+        const topP = project(0, -0.68, 0);
+        ctx.fillText('T I M E   B L O O M S', topP.sx, topP.sy);
+        ctx.fillStyle = rgbStr(hexToRgb(pal.gold), 0.62 * bloom);
+        ctx.font = `400 ${Math.max(9, Math.round(S * 0.032))}px ui-monospace, monospace`;
+        const botP = project(0, 0.74, 0);
+        ctx.fillText('2026  ·  2027', botP.sx, botP.sy);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // LAYER 4: SHOCKWAVES & FLOATING GOLDEN POLLEN MOTES
+    // -----------------------------------------------------------------------
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.age += dt;
+      if (sw.age >= sw.dur) { shockwaves.splice(i, 1); continue; }
+      const u = sw.age / sw.dur;
+      const e = easeOutCubic(u);
+      const pc = project(sw.x, sw.y, sw.z);
+      ctx.strokeStyle = sw.color;
+      ctx.globalAlpha = (1 - u) * 0.68;
+      ctx.lineWidth = (1 - u) * 2.6;
+      ctx.beginPath();
+      ctx.arc(pc.sx, pc.sy, e * sw.maxR * pc.scale, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    if (state.glow > 0.04) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < MOTES_COUNT; i++) {
+        const m = motes[i];
+        const mx = m.x + Math.sin(timeSec * 0.5 + m.phase) * m.sway;
+        const my = m.y - (((timeSec * m.speed + m.phase) % 1.4) - 0.7);
+        const p = project(mx, my, m.z);
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(timeSec * 1.8 + m.phase));
+        const sp = m.cIdx % 3 === 0 ? glowSprites.gold : (m.cIdx % 3 === 1 ? glowSprites.pearl : glowSprites.accent);
+        const sz = m.size * 5.2 * clamp(state.glow, 0, 1.3);
+        ctx.globalAlpha = 0.32 * tw;
+        ctx.drawImage(sp, p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+    }
+
+    // Update Code Inspector Telemetry
+    frameCount++;
+    if (frameCount % 6 === 0) {
+      document.getElementById('telPhase').textContent = state.phase === 'watch' ? 'Watch' : (state.phase === 'finale' ? '2027 Finale' : `Act ${rt < 2.2 ? 'I' : rt < 6.6 ? 'II' : rt < 11.6 ? 'III' : 'IV'}`);
+      document.getElementById('telFrame').textContent = `${Math.floor(state.frame)}/${CYCLE_FRAMES}`;
+      document.getElementById('telGlyphs').textContent = totalGlyphs.toLocaleString();
+      document.getElementById('telSweep').textContent = `${Math.round((countdownSweepAngle * 180) / Math.PI)}°`;
+      document.getElementById('telSwing').textContent = swing.toFixed(3);
+      document.getElementById('telFps').textContent = Math.round(fpsSmooth);
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
